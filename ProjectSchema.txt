@@ -1,0 +1,34 @@
+                    MODEL ARCHITECTURE
+
+Organization
+     │
+     ├───────────────< User
+     │
+     ├───────────────< Customer
+     │                      │
+     │                      └────< Policy
+     │                               │
+     │                               └────< CertificateRequest
+     │                                           │
+     │                                           └──── Certificate
+     │                                                     │
+     │                                                     └────< Document
+     │
+     └───────────────< AuditLog
+
+                        ENGINEERING REQUIREMENTS
+Business requirement
+       ↓
+Identify entities
+       ↓
+Identify relationships
+       ↓
+Identify ownership
+       ↓
+Identify business states
+       ↓
+Identify security boundaries
+       ↓
+Design database
+       ↓
+Implement Django models
