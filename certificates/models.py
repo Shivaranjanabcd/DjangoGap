@@ -3,31 +3,25 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from policies.models import Policy
 
-def clean(self):
-    if self.status == self.Status.REJECTED:
-        if not self.rejection_reason:
-            raise ValidationError(
-                "Rejection reason is required."
-            )
 
-    if self.status == self.Status.APPROVED:
-        if not self.approved_by:
-            raise ValidationError(
-                "Approved by user is required."
-            )
-            
-            
-            
-            
 class CertificateRequest(models.Model):
+
     class Status(models.TextChoices):
-        PENDING = "PENDING","pending"
-        UNDER_REVIEW = "UNDER_REVIEW","under_review"
-        APPROVED = "APPROVED","approved"
-        GENERATING = "GENERATING","generating"
-        ISSUED = "ISSUED","issued"
-    policy = models.ForeignKey(Policy,on_delete=models.PROTECT,related_name='certificate_requests')
-    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,related_name="certificate_requests")
+        PENDING = "PENDING", "pending"
+        UNDER_REVIEW = "UNDER_REVIEW", "under_review"
+        APPROVED = "APPROVED", "approved"
+        GENERATING = "GENERATING", "generating"
+        ISSUED = "ISSUED", "issued"
+        REJECTED = "REJECTED", "rejected"
+
+    policy = models.ForeignKey(
+        Policy, on_delete=models.PROTECT, related_name="certificate_requests"
+    )
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="certificate_requests",
+    )
     certificate_holder = models.CharField(max_length=50)
     certificate_holder_address = models.TextField()
 
@@ -66,18 +60,32 @@ class CertificateRequest(models.Model):
 
     updated_at = models.DateTimeField(
         auto_now=True,
-    )    
-    
+    )
+
     def __str__(self):
         return f"Request #{self.id}"
-    
 
+    def clean(self):
+        if self.status == self.Status.REJECTED:
+            if not self.rejection_reason:
+                raise ValidationError("Rejection reason is required.")
+
+        if self.status == self.Status.APPROVED:
+            if not self.approved_by:
+                raise ValidationError("Approved by user is required.")
 
 
 class Certificate(models.Model):
     class Status(models.TextChoices):
         ACTIVE = "ACTIVE", "Active"
         REVOKED = "REVOKED", "Revoked"
+
+    class PDFStatus(models.TextChoices):
+        NOT_STARTED = "NOT_STARTED", "Not started"
+        QUEUED = "QUEUED", "Queued"
+        PROCESSING = "PROCESSING", "Processing"
+        COMPLETED = "COMPLETED", "Completed"
+        FAILED = "FAILED", "Failed"
 
     certificate_number = models.CharField(
         max_length=100,
@@ -112,6 +120,30 @@ class Certificate(models.Model):
 
     created_at = models.DateTimeField(
         auto_now_add=True,
+    )
+    pdf_file = models.FileField(
+        upload_to="",
+        blank=True,
+        null=True,
+    )
+
+    pdf_generated_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+    pdf_status = models.CharField(
+        max_length=20,
+        choices=PDFStatus.choices,
+        default=PDFStatus.NOT_STARTED,
+    )
+
+    pdf_task_id = models.CharField(
+        max_length=255,
+        blank=True,
+    )
+
+    pdf_error = models.TextField(
+        blank=True,
     )
 
     def __str__(self):
